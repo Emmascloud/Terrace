@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node bin/terrace.js",
+    "start:web": "node bin/terrace-web.js",
     "test": "node test/local-two-peer.js"
   },
   "keywords": ["pears", "hyperswarm", "autobase", "hyperbee", "p2p", "football", "hackathon"],

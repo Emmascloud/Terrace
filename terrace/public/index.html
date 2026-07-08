@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Terrace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B1210;
+    --panel: #121C18;
+    --panel-raised: #17231E;
+    --line: #223029;
+    --text: #EAF2EC;
+    --muted: #83988B;
+    --amber: #F2B705;
+    --amber-dim: #8A6C0B;
+    --green: #3FA34D;
+    --red: #D9564B;
+    --radius: 3px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .display { font-family: 'Oswald', 'Inter', sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+
+  /* Faint terrace-step texture across the whole page background */
+  body {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.012) 0px,
+      rgba(255,255,255,0.012) 1px,
+      transparent 1px,
+      transparent 34px
+    );
+  }
+
+  a { color: var(--amber); }
+
+  /* ---------- Scoreboard header ---------- */
+  .scoreboard {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: linear-gradient(180deg, #0E1613 0%, #0B1210 100%);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 20px;
+  }
+
+  .scoreboard-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand .mark {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  .brand .match-id {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+
+  .score-lcd {
+    font-family: 'Oswald', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--amber-dim);
+    text-shadow: none;
+    transition: color 0.4s ease, text-shadow 0.4s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .score-lcd.confirmed {
+    color: var(--amber);
+    text-shadow: 0 0 12px rgba(242,183,5,0.45), 0 0 2px rgba(242,183,5,0.6);
+  }
+
+  .score-lcd .tag {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 3px 6px;
+  }
+
+  .score-lcd.confirmed .tag {
+    color: var(--bg);
+    background: var(--amber);
+    border-color: var(--amber);
+  }
+
+  .peers {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .peers .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px rgba(63,163,77,0.8);
+  }
+
+  /* ---------- Layout ---------- */
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 720px) {
+    .wrap { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+
+  .panel + .panel { margin-top: 20px; }
+
+  .panel h2 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* ---------- Feed ---------- */
+  .feed {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 480px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .feed-empty {
+    color: var(--muted);
+    font-size: 13px;
+    padding: 12px 0;
+  }
+
+  .feed-item {
+    font-size: 14px;
+    padding: 8px 10px;
+    border-left: 2px solid var(--line);
+    background: var(--panel-raised);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  .feed-item .who {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .feed-item.reaction { border-left-color: var(--amber-dim); }
+  .feed-item .emoji { font-size: 16px; }
+
+  .composer {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  input, select, button {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: var(--radius);
+    padding: 9px 10px;
+  }
+
+  input:focus, select:focus, button:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 1px;
+  }
+
+  .composer input[type=text] { flex: 1; }
+
+  button {
+    cursor: pointer;
+    font-weight: 600;
+    background: var(--panel-raised);
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover { border-color: var(--muted); }
+
+  button.primary {
+    background: var(--amber);
+    color: #1A1300;
+    border-color: var(--amber);
+  }
+  button.primary:hover { background: #ffc719; }
+
+  .reactions-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .reactions-row button { font-size: 18px; padding: 6px 10px; line-height: 1; }
+
+  /* ---------- Prediction / leaderboard ---------- */
+  .predict-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .predict-form input { width: 56px; text-align: center; }
+  .predict-form .vs { color: var(--muted); font-family: 'Oswald', sans-serif; }
+
+  .mine-note {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .board-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .board-row:last-child { border-bottom: none; }
+  .board-row .rank {
+    color: var(--amber);
+    font-family: 'Oswald', sans-serif;
+    width: 22px;
+    display: inline-block;
+  }
+  .board-row .dist { color: var(--muted); font-size: 12px; }
+
+  .report-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .report-grid .row { display: flex; gap: 6px; }
+  .report-grid input { flex: 1; min-width: 0; }
+  .report-grid button { white-space: nowrap; }
+
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+  <div class="scoreboard">
+    <div class="scoreboard-inner">
+      <div class="brand">
+        <span class="mark">🏟️ TERRACE</span>
+        <span class="match-id" id="match-id">—</span>
+      </div>
+      <div class="score-lcd" id="score-lcd">
+        <span id="score-text">— — —</span>
+        <span class="tag" id="score-tag">no result yet</span>
+      </div>
+      <div class="peers"><span class="dot"></span><span id="peer-count">1</span> in the ground</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="col-main">
+      <div class="panel">
+        <h2>Terrace feed</h2>
+        <div class="feed" id="feed"><div class="feed-empty">Nothing yet — say something.</div></div>
+
+        <div class="reactions-row" id="reactions-row"></div>
+
+        <form class="composer" id="chat-form">
+          <input type="text" id="chat-input" placeholder="Say something to the terrace…" maxlength="200" />
+          <button class="primary" type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-side">
+      <div class="panel">
+        <h2>Your prediction</h2>
+        <form class="predict-form" id="predict-form">
+          <input type="number" id="predict-home" min="0" max="20" value="1" />
+          <span class="vs">–</span>
+          <input type="number" id="predict-away" min="0" max="20" value="1" />
+          <button class="primary" type="submit">Predict</button>
+        </form>
+        <div class="mine-note" id="mine-note"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Leaderboard</h2>
+        <div id="leaderboard"><div class="feed-empty">Provisional — waiting on full time.</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>Report to the swarm</h2>
+        <div class="report-grid">
+          <div class="row">
+            <input type="text" id="goal-team" placeholder="team" />
+            <input type="number" id="goal-minute" placeholder="min" style="width:60px" />
+            <button id="goal-btn">Goal</button>
+          </div>
+          <div class="row">
+            <input type="number" id="full-home" placeholder="home" />
+            <input type="number" id="full-away" placeholder="away" />
+            <button id="full-btn">Full time</button>
+          </div>
+        </div>
+        <p class="hint">Nothing here is official until a majority of peers in the room report the same thing. No referee, just the swarm.</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const REACTIONS = ['⚽','🔥','😱','👏','😂','💔']
+  let lastFeedLength = 0
+
+  const el = (id) => document.getElementById(id)
+
+  el('reactions-row').innerHTML = REACTIONS.map(e =>
+    `<button data-emoji="${e}" class="react-btn">${e}</button>`
+  ).join('')
+
+  async function post (body) {
+    const res = await fetch('/api/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      alert(err.error || 'action failed')
+    }
+  }
+
+  el('reactions-row').addEventListener('click', (e) => {
+    const btn = e.target.closest('.react-btn')
+    if (!btn) return
+    post({ type: 'reaction', emoji: btn.dataset.emoji })
+  })
+
+  el('chat-form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const input = el('chat-input')
+    if (!input.value.trim()) return
+    post({ type: 'chat', text: input.value.trim() })
+    input.value = ''
+  })
+
+  el('predict-form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    post({ type: 'prediction', home: el('predict-home').value, away: el('predict-away').value })
+  })
+
+  el('goal-btn').addEventListener('click', () => {
+    const team = el('goal-team').value.trim()
+    const minute = el('goal-minute').value
+    if (!team || !minute) return alert('team and minute required')
+    post({ type: 'goal', team, minute })
+  })
+
+  el('full-btn').addEventListener('click', () => {
+    const home = el('full-home').value
+    const away = el('full-away').value
+    if (home === '' || away === '') return alert('home and away score required')
+    post({ type: 'fulltime', home, away })
+  })
+
+  function renderFeed (state) {
+    const feed = el('feed')
+    if (state.events.length === 0) {
+      feed.innerHTML = '<div class="feed-empty">Nothing yet — say something.</div>'
+      return
+    }
+    feed.innerHTML = state.events.map(ev => {
+      if (ev.type === 'reaction') {
+        return `<div class="feed-item reaction"><span class="who">${escapeHtml(ev.name)}</span> <span class="emoji">${ev.emoji}</span></div>`
+      }
+      return `<div class="feed-item"><span class="who">${escapeHtml(ev.name)}:</span> ${escapeHtml(ev.text)}</div>`
+    }).join('')
+
+    if (state.events.length !== lastFeedLength) {
+      feed.scrollTop = feed.scrollHeight
+      lastFeedLength = state.events.length
+    }
+  }
+
+  function renderScoreboard (state) {
+    el('match-id').textContent = state.matchId
+    el('peer-count').textContent = state.writers.length || 1
+
+    const lcd = el('score-lcd')
+    if (state.confirmedFullTime) {
+      el('score-text').textContent = `${state.confirmedFullTime.home} – ${state.confirmedFullTime.away}`
+      el('score-tag').textContent = 'full time · confirmed'
+      lcd.classList.add('confirmed')
+    } else if (state.confirmedGoals.length) {
+      const g = state.confirmedGoals[state.confirmedGoals.length - 1]
+      el('score-text').textContent = `${g.team} ${g.minute}'`
+      el('score-tag').textContent = 'goal · confirmed'
+      lcd.classList.add('confirmed')
+    } else {
+      el('score-text').textContent = '— – —'
+      el('score-tag').textContent = 'no result yet'
+      lcd.classList.remove('confirmed')
+    }
+  }
+
+  function renderMine (state) {
+    const mine = state.predictions.find(p => p.name === state.name)
+    el('mine-note').textContent = mine
+      ? `You predicted ${mine.home}–${mine.away}. ${state.predictions.length} prediction(s) in the room.`
+      : `${state.predictions.length} prediction(s) in the room so far.`
+  }
+
+  function renderLeaderboard (state) {
+    const board = el('leaderboard')
+    if (!state.leaderboard) {
+      if (!state.predictions.length) {
+        board.innerHTML = '<div class="feed-empty">No predictions yet.</div>'
+        return
+      }
+      board.innerHTML = state.predictions.map(p =>
+        `<div class="board-row"><span>${escapeHtml(p.name)}</span><span>${p.home}–${p.away}</span></div>`
+      ).join('')
+      return
+    }
+    board.innerHTML = state.leaderboard.map((s, i) =>
+      `<div class="board-row"><span><span class="rank">${i + 1}</span>${escapeHtml(s.name)}</span><span>${s.home}–${s.away} <span class="dist">±${s.distance}</span></span></div>`
+    ).join('')
+  }
+
+  function escapeHtml (str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]))
+  }
+
+  async function tick () {
+    try {
+      const res = await fetch('/api/state')
+      const state = await res.json()
+      renderScoreboard(state)
+      renderFeed(state)
+      renderMine(state)
+      renderLeaderboard(state)
+    } catch (err) {
+      console.error('poll failed', err)
+    }
+  }
+
+  tick()
+  setInterval(tick, 1500)
+</script>
+</body>
+</html>

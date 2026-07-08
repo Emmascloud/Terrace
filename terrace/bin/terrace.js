@@ -1,15 +1,9 @@
 #!/usr/bin/env node
 'use strict'
-const path = require('path')
 const os = require('os')
 const readline = require('readline')
-const Corestore = require('corestore')
-const Autobase = require('autobase')
-const b4a = require('b4a')
 
-const { topicFromMatchId } = require('../lib/room')
-const { open, apply } = require('../lib/base')
-const { joinSwarm } = require('../lib/network')
+const { createRoom } = require('../lib/room-runtime')
 
 function parseArgs (argv) {
   const args = { name: os.userInfo().username || 'fan' }
@@ -31,32 +25,15 @@ async function main () {
     process.exit(1)
   }
 
-  const storagePath = args.storage || path.join(os.homedir(), '.terrace', args.matchId)
-  const store = new Corestore(storagePath)
-  await store.ready()
-
-  const topic = topicFromMatchId(args.matchId)
-
-  // We don't know yet whether we're founding this room or joining an
-  // existing one — we optimistically found it (bootstrap = null). If a
-  // peer we connect to already has a base, our handshake in network.js
-  // lets us learn that; for this MVP the first process to run for a given
-  // match id on a machine acts as founder for its own local store, and
-  // Autobase's own linearization/fast-forward reconciles views as peers
-  // connect. See README for the known limitation + hardening path.
-  const base = new Autobase(store, null, { open, apply, valueEncoding: 'json' })
-  await base.ready()
-
-  const room = { store, base, matchId: args.matchId, topic }
-  const swarm = await joinSwarm(room)
-
-  const myWriter = base.local.key.toString('hex')
+  const { base, swarm, myWriter } = await createRoom({
+    matchId: args.matchId,
+    name: args.name,
+    storage: args.storage
+  })
 
   console.log(`\n🏟️  Terrace — room "${args.matchId}"`)
   console.log(`   your writer id: ${myWriter.slice(0, 8)}…`)
   console.log('   commands: /r <emoji>  /chat <text>  /predict <home> <away>  /goal <team> <minute>  /full <home> <away>  /board  /quit\n')
-
-  await base.append({ type: 'join', writer: myWriter, name: args.name, ts: Date.now() })
 
   base.on('update', async () => {
     // Print anything new since the last render — cheap approach for an MVP

@@ -49,7 +49,7 @@ confirms a claim) is the piece we're most proud of — it's a genuinely
 P2P answer to "who decides what happened in the match," rather than
 bolting a REST endpoint onto a chat room.
 
-## Try it
+## Try it — terminal
 
 ```bash
 npm install
@@ -73,6 +73,31 @@ Commands inside a room:
 /quit                    leave the room
 ```
 
+## Try it — browser
+
+Same backend, a small web UI on top instead of the terminal:
+
+```bash
+npm install
+
+# terminal 1
+node bin/terrace-web.js ARG-FRA-2026-07-14 --name Alex --port 3000
+
+# terminal 2 — a second peer in the same room, different port
+node bin/terrace-web.js ARG-FRA-2026-07-14 --name Sam --port 3001
+```
+
+Open `http://localhost:3000` and `http://localhost:3001` side by side. Each
+tab polls its own local peer's view of the room (`/api/state`) and posts
+actions (`/api/action`) that get appended straight to that peer's Autobase
+writer — the browser never talks to anything but its own local Node
+process; all the actual P2P replication still happens over Hyperswarm
+underneath.
+
+**Running in GitHub Codespaces:** after `node bin/terrace-web.js …`, open
+the **Ports** tab, find the forwarded port, set its visibility to
+**Public**, then click it to open the UI in your browser.
+
 ### Verifying the P2P logic without a live network
 
 `test/local-two-peer.js` wires two independent Autobase peers together
@@ -92,11 +117,15 @@ the public Hyperswarm DHT, and it's also just a clean way to see the
 ## Architecture
 
 ```
-lib/room.js     — derives the deterministic Hyperswarm topic from a match id
-lib/base.js     — Autobase open()/apply(): the event log → Hyperbee view logic
-lib/network.js  — Hyperswarm join + handshake for Autobase bootstrap/writer admission
-bin/terrace.js  — terminal UI / CLI entry point
-test/           — offline two-peer integration test
+lib/room.js          — derives the deterministic Hyperswarm topic from a match id
+lib/base.js           — Autobase open()/apply(): the event log → Hyperbee view logic
+lib/network.js         — Hyperswarm join + handshake for Autobase bootstrap/writer admission
+lib/room-runtime.js    — shared room bootstrap used by both the CLI and the web server
+lib/query.js           — builds a state snapshot from the Hyperbee view (used by the web API)
+bin/terrace.js         — terminal UI
+bin/terrace-web.js     — local web server + JSON API over the same room
+public/index.html      — browser UI (single file, vanilla JS, polls the local API)
+test/                  — offline two-peer integration test
 ```
 
 ## Known limitations / honest MVP notes
