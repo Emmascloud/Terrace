@@ -1,0 +1,4 @@
+node_modules/
+.terrace/
+*.log
+.DS_Store

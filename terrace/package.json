@@ -1,0 +1,24 @@
+{
+  "name": "terrace",
+  "version": "0.1.0",
+  "description": "Your matchday terrace, wherever you are — a P2P match-day room built on the Pears stack. No server, no backend, just the swarm.",
+  "main": "bin/terrace.js",
+  "bin": {
+    "terrace": "bin/terrace.js"
+  },
+  "scripts": {
+    "start": "node bin/terrace.js",
+    "test": "node test/local-two-peer.js"
+  },
+  "keywords": ["pears", "hyperswarm", "autobase", "hyperbee", "p2p", "football", "hackathon"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "autobase": "^7.28.1",
+    "b4a": "^1.8.1",
+    "corestore": "^7.11.0",
+    "hyperbee": "^2.27.3",
+    "hypercore-crypto": "^3.7.0",
+    "hyperswarm": "^4.17.0"
+  }
+}
