@@ -56,10 +56,21 @@ npm install
 
 # terminal 1 — found the room
 node bin/terrace.js ARG-FRA-2026-07-14 --name Alex
-
-# terminal 2 — join the same room (same match id)
-node bin/terrace.js ARG-FRA-2026-07-14 --name Sam
 ```
+
+This prints a **room key**. Copy it, then in a second terminal:
+
+```bash
+node bin/terrace.js ARG-FRA-2026-07-14 --name Sam --join <room-key-from-alex>
+```
+
+Why an explicit room key instead of automatic discovery: two peers that
+each try to auto-detect whether a room already exists can both time out
+at once and both found their own separate room — a real race condition in
+a leaderless protocol. A shared room key sidesteps it entirely, and it's
+how most real Autobase apps handle this (an "invite key," conceptually).
+The match id still does real work too — it's what derives the Hyperswarm
+topic peers use to find each other on the network.
 
 Commands inside a room:
 
@@ -80,23 +91,33 @@ Same backend, a small web UI on top instead of the terminal:
 ```bash
 npm install
 
-# terminal 1
+# terminal 1 — found the room
 node bin/terrace-web.js ARG-FRA-2026-07-14 --name Alex --port 3000
-
-# terminal 2 — a second peer in the same room, different port
-node bin/terrace-web.js ARG-FRA-2026-07-14 --name Sam --port 3001
 ```
 
-Open `http://localhost:3000` and `http://localhost:3001` side by side. Each
-tab polls its own local peer's view of the room (`/api/state`) and posts
-actions (`/api/action`) that get appended straight to that peer's Autobase
-writer — the browser never talks to anything but its own local Node
-process; all the actual P2P replication still happens over Hyperswarm
-underneath.
+Copy the room key it prints, then:
+
+```bash
+# terminal 2 — join with that key, different port
+node bin/terrace-web.js ARG-FRA-2026-07-14 --name Sam --port 3001 --join <room-key-from-alex>
+```
+
+Open `http://localhost:3000` and `http://localhost:3001` side by side.
+Each tab polls its own local peer's view of the room (`/api/state`) and
+posts actions (`/api/action`) that get appended straight to that peer's
+Autobase writer — the browser never talks to anything but its own local
+Node process; all the actual P2P replication happens over Hyperswarm
+underneath. The room key is also shown in the app header for convenience.
 
 **Running in GitHub Codespaces:** after `node bin/terrace-web.js …`, open
 the **Ports** tab, find the forwarded port, set its visibility to
 **Public**, then click it to open the UI in your browser.
+
+**If a joiner seems stuck:** they wait (up to 20s) to be admitted as a
+writer by the founder, which requires the two peers to actually connect
+over Hyperswarm first. Run `node test/check-dht-reachability.js` to
+confirm the environment allows the outbound UDP traffic Hyperswarm needs —
+some sandboxed/restricted networks block this outright.
 
 ### Verifying the P2P logic without a live network
 
@@ -130,16 +151,15 @@ test/                  — offline two-peer integration test
 
 ## Known limitations / honest MVP notes
 
-- **Writer admission** currently uses a lightweight newline-JSON handshake
-  over the raw connection before handing it to `corestore.replicate()`
-  (see `lib/network.js`). It works, but a hardened version should move
-  this onto a proper Protomux channel alongside the replication stream
-  instead of racing raw bytes on the same socket.
-- **Room founding**: the first peer to run a given match id founds the
-  Autobase; later peers currently need to have connected to *someone* in
-  the room to learn the bootstrap key. A future version could publish the
-  bootstrap key on a small deterministic beacon core so peers can
-  discover it without a live handshake.
+- **Writer admission** uses a lightweight newline-JSON handshake over the
+  raw connection before handing it to `corestore.replicate()` (see
+  `lib/network.js`). It works, but a hardened version should move this
+  onto a proper Protomux channel alongside the replication stream instead
+  of racing raw bytes on the same socket.
+- **Room founding is explicit** (a shareable room key) rather than
+  auto-discovered — see "Try it" above for why. A future version could
+  add a deterministic beacon core so peers can auto-discover an existing
+  room from the match id alone, without a side-channel key exchange.
 - **Sybil resistance**: majority-of-known-writers consensus is intentionally
   simple for the hackathon. It doesn't yet weight by anything (e.g.
   proof-of-attendance, stake) — someone could spin up many writers to

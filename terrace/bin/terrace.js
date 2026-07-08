@@ -11,6 +11,7 @@ function parseArgs (argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--name') { args.name = argv[++i]; continue }
     if (argv[i] === '--storage') { args.storage = argv[++i]; continue }
+    if (argv[i] === '--join') { args.joinKey = argv[++i]; continue }
     rest.push(argv[i])
   }
   args.matchId = rest[0]
@@ -20,19 +21,28 @@ function parseArgs (argv) {
 async function main () {
   const args = parseArgs(process.argv.slice(2))
   if (!args.matchId) {
-    console.error('Usage: terrace <match-id> [--name <display-name>] [--storage <dir>]')
+    console.error('Usage: terrace <match-id> [--name <display-name>] [--storage <dir>] [--join <room-key>]')
     console.error('Example: terrace ARG-FRA-2026-07-14 --name Alex')
+    console.error('Example: terrace ARG-FRA-2026-07-14 --name Sam --join <room-key-from-founder>')
     process.exit(1)
   }
 
-  const { base, swarm, myWriter } = await createRoom({
+  const { base, swarm, myWriter, roomKey, isFounder } = await createRoom({
     matchId: args.matchId,
     name: args.name,
-    storage: args.storage
+    storage: args.storage,
+    joinKey: args.joinKey
   })
 
   console.log(`\n🏟️  Terrace — room "${args.matchId}"`)
   console.log(`   your writer id: ${myWriter.slice(0, 8)}…`)
+  if (isFounder) {
+    console.log(`   you founded this room. Room key (share this so others can join):`)
+    console.log(`   ${roomKey}`)
+    console.log(`   others join with: node bin/terrace.js ${args.matchId} --name <name> --join ${roomKey}`)
+  } else {
+    console.log(`   joined room key: ${roomKey.slice(0, 8)}…`)
+  }
   console.log('   commands: /r <emoji>  /chat <text>  /predict <home> <away>  /goal <team> <minute>  /full <home> <away>  /board  /quit\n')
 
   base.on('update', async () => {

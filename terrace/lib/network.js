@@ -4,9 +4,8 @@ const b4a = require('b4a')
 
 // Reads one newline-delimited JSON handshake message off a raw stream,
 // then hands the (untouched, further-along) stream to the caller so it
-// can be piped straight into corestore.replicate(). This is how a brand
-// new peer learns which Autobase to bootstrap into, and how an existing
-// peer learns a newcomer's writer key so it can admit them.
+// can be piped straight into corestore.replicate(). This is how an
+// existing writer learns a newcomer's writer key so it can admit them.
 function readHandshakeLine (socket) {
   return new Promise((resolve, reject) => {
     let buf = b4a.alloc(0)
@@ -47,11 +46,9 @@ async function joinSwarm (room) {
     try {
       const localKeyHex = room.base.local.key.toString('hex')
 
-      // Tell the peer our current bootstrap key (if we have one) and our
-      // writer key, so whichever side already has the Autobase can admit
-      // the other.
+      // Tell the peer our writer key, so whichever side already has
+      // write access to the Autobase can admit the other.
       writeHandshakeLine(socket, {
-        baseKey: room.base.key ? room.base.key.toString('hex') : null,
         writerKey: localKeyHex,
         writable: room.base.writable
       })

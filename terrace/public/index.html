@@ -139,6 +139,21 @@
     box-shadow: 0 0 6px rgba(63,163,77,0.8);
   }
 
+  .room-key-note {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Inter', monospace;
+    word-break: break-all;
+  }
+  .room-key-note b { color: var(--amber); font-family: 'Inter', sans-serif; }
+  .room-key-note code {
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1px 5px;
+    color: var(--text);
+  }
+
   /* ---------- Layout ---------- */
   .wrap {
     max-width: 960px;
@@ -315,6 +330,9 @@
         <span class="tag" id="score-tag">no result yet</span>
       </div>
       <div class="peers"><span class="dot"></span><span id="peer-count">1</span> in the ground</div>
+    </div>
+    <div class="scoreboard-inner" id="room-key-row" style="display:none; margin-top:8px;">
+      <div class="room-key-note" id="room-key-note"></div>
     </div>
   </div>
 
@@ -494,10 +512,25 @@
     }[c]))
   }
 
+  let roomKeyShown = false
+  function renderRoomKey (state) {
+    if (roomKeyShown) return
+    roomKeyShown = true
+    const row = el('room-key-row')
+    const note = el('room-key-note')
+    row.style.display = 'block'
+    if (state.isFounder) {
+      note.innerHTML = `<b>You founded this room.</b> Share this key so others can join: <code>${state.roomKey}</code>`
+    } else {
+      note.innerHTML = `Joined room <code>${state.roomKey.slice(0, 16)}…</code>`
+    }
+  }
+
   async function tick () {
     try {
       const res = await fetch('/api/state')
       const state = await res.json()
+      renderRoomKey(state)
       renderScoreboard(state)
       renderFeed(state)
       renderMine(state)
