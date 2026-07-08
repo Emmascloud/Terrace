@@ -24,9 +24,25 @@ const { joinSwarm } = require('./network')
 // leaderless protocol. An explicit, shareable room key sidesteps that
 // entirely and is how most real Autobase apps handle this.
 async function createRoom ({ matchId, name, storage, joinKey }) {
-  const storagePath = storage || path.join(os.homedir(), '.terrace', matchId)
+  // Default storage is keyed by BOTH match id and display name. Two peers
+  // on the same machine (the common case for a local demo) with the same
+  // match id but different --name get separate storage directories
+  // automatically. RocksDB locks its directory to a single process, so
+  // sharing one between two peers fails immediately with a file-lock error.
+  const storagePath = storage || path.join(os.homedir(), '.terrace', matchId, name)
   const store = new Corestore(storagePath)
-  await store.ready()
+  try {
+    await store.ready()
+  } catch (err) {
+    if (err.message && err.message.includes('could not be locked')) {
+      throw new Error(
+        `Storage at "${storagePath}" is already open in another process. ` +
+        `Two peers can't share the same storage directory — use a different ` +
+        `--name (default storage is keyed by name) or pass a distinct --storage <dir>.`
+      )
+    }
+    throw err
+  }
 
   const topic = topicFromMatchId(matchId)
   const bootstrap = joinKey ? Buffer.from(joinKey, 'hex') : null
